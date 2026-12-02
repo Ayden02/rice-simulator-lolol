@@ -1,0 +1,16 @@
+{
+  "name": "rice-simulator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/game.js --bundle --format=esm --minify --outfile=app.js",
+    "watch": "esbuild src/game.js --bundle --format=esm --sourcemap --outfile=app.js --watch",
+    "serve": "python3 -m http.server 8000",
+    "data": "cd tools && python3 build.py && python3 add_eaves.py",
+    "textures": "cd tools && python3 mktex.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "0.160.0"
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+.DS_Store
+app.js.map
+tests/shots/
+tools/data/world_base.json

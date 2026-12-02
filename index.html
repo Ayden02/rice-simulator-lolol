@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rice Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2300205b'/%3E%3Cpath d='M9 24V13a7 7 0 0 1 14 0v11h-4V13a3 3 0 0 0-6 0v11z' fill='%23e6c36a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap">
+<style>
+:root{--navy:#00205b;--ink:#0a1228;--glass:rgba(10,18,40,.62);--line:rgba(255,255,255,.22);--fg:#f4f1ea;--dim:rgba(244,241,234,.7);--gold:#e6c36a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1228;color:var(--fg);font-family:Inter,system-ui,sans-serif;font-weight:400;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.hidden{display:none!important}
+.caps{font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+/* loading */
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 30%,#12306e,#0a1228 70%);z-index:50;transition:opacity .6s}
+#loading h1{font-family:Cinzel,serif;font-weight:500;letter-spacing:.3em;font-size:clamp(20px,4vw,34px);margin:0;padding-left:.3em}
+#bar{width:min(280px,60vw);height:2px;background:rgba(255,255,255,.15)}#bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+#loadmsg{color:var(--dim)}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;background:linear-gradient(180deg,rgba(6,12,30,.22),rgba(6,12,30,.04) 34%,rgba(6,12,30,.1) 62%,rgba(6,12,30,.6));text-align:center;padding:24px}
+#title h1{font-family:Cinzel,serif;font-weight:500;margin:0;text-shadow:0 2px 26px rgba(0,10,40,.75),0 1px 3px rgba(0,10,40,.5);font-size:clamp(34px,8.5vw,96px);letter-spacing:.24em;padding-left:.24em;line-height:1.05;text-shadow:0 2px 30px rgba(0,10,40,.55)}
+#title h1 span{display:block;font-size:.34em;letter-spacing:.9em;padding-left:.9em;margin-top:.55em;font-weight:400;color:var(--gold)}
+#title nav{display:flex;flex-direction:column;gap:12px;margin-top:clamp(22px,5vh,48px);width:min(300px,80vw)}
+.pill{padding:14px 22px;border:1px solid var(--line);border-radius:999px;background:rgba(10,18,40,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .15s,border-color .15s}
+.pill:hover,.pill:focus-visible{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.6);outline:none}
+.pill.primary{background:rgba(0,32,91,.72);border-color:rgba(230,195,106,.7)}
+.pill.primary:hover{background:rgba(0,44,120,.9)}
+#fact{position:fixed;left:18px;bottom:16px;color:var(--dim)}#fact b{color:var(--fg);font-weight:500}
+.credit{position:fixed;right:14px;bottom:10px;font-size:10.5px;color:rgba(244,241,234,.62);text-align:right;line-height:1.5;z-index:21;pointer-events:none}
+.tnote{margin-top:18px;font-size:12.5px;color:var(--dim);text-shadow:0 1px 8px rgba(0,0,0,.6)}.tnote button{text-decoration:underline;color:var(--fg);font-size:12.5px}
+select{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--fg);font:inherit}select option{color:#111}
+#title .fine{position:fixed;left:0;right:0;bottom:44px;font-size:11px;color:rgba(244,241,234,.6)}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud>*{pointer-events:auto}
+#mini{position:absolute;left:14px;top:14px;width:132px;text-align:center;pointer-events:none}
+#mini canvas{width:132px;height:132px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(0,0,0,.35);background:#223}
+#zone{margin-top:6px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#clock{position:absolute;top:12px;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.6);pointer-events:none}
+#clock b{display:block;font-weight:400;font-size:17px;letter-spacing:.12em}#clock span{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+#banner{position:absolute;top:19%;left:0;right:0;text-align:center;font-family:Cinzel,serif;font-size:clamp(20px,4.4vw,40px);letter-spacing:.3em;padding-left:.3em;opacity:0;transition:opacity 1s;text-shadow:0 2px 18px rgba(0,0,0,.55);pointer-events:none}
+#banner.show{opacity:.92}
+.iconbtn{position:absolute;width:42px;height:42px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.iconbtn:hover{background:rgba(255,255,255,.18)}
+#gear{right:14px;top:14px}#mapbtn{right:64px;top:14px}
+#prompt{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:13px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#prompt kbd,.kbd{display:inline-block;min-width:22px;padding:2px 6px;margin-right:8px;border:1px solid var(--line);border-radius:5px;font:500 11px Inter,sans-serif;text-align:center;background:rgba(255,255,255,.08)}
+#near{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.7);width:90vw}
+#near b{display:block;font-weight:500;font-size:14px;letter-spacing:.06em}#near span{font-size:11px;color:var(--dim)}
+#toast{position:absolute;top:30%;left:50%;transform:translateX(-50%);max-width:min(480px,88vw);padding:12px 18px;border-radius:14px;background:var(--glass);border:1px solid rgba(230,195,106,.5);font-size:13.5px;line-height:1.45;text-align:center;opacity:0;transition:opacity .4s;pointer-events:none}
+#toast.show{opacity:1}
+#crawlbtn{position:absolute;left:14px;bottom:16px;padding:9px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
+#crawlbtn:hover{background:rgba(255,255,255,.16)}
+#crawl{position:absolute;right:14px;top:70px;width:208px;padding:12px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:12.5px}
+#crawl h3{margin:0 0 2px;font:500 11px Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+#ctime{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-bottom:6px}
+#clist{list-style:none;margin:0;padding:0;columns:1}#clist li{padding:1.5px 0;color:var(--dim)}#clist li.done{color:#9fe0a8}#clist li.done::before{content:"✓ "}#clist li:not(.done)::before{content:"· "}
+#crawl button{margin-top:8px;font-size:11px;color:var(--dim);text-decoration:underline}
+#touch{position:absolute;right:16px;bottom:70px;display:none;gap:10px;flex-direction:column}
+#touch button{width:62px;height:62px;border-radius:50%;background:var(--glass);border:1px solid var(--line);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+body.touch #touch{display:flex}body.touch #crawlbtn{bottom:auto;top:176px}
+#stick{position:absolute;width:110px;height:110px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);display:none;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.35)}
+#fps{position:absolute;left:160px;top:14px;font:11px ui-monospace,monospace;color:var(--dim)}
+/* dialogs */
+.scrim{position:fixed;inset:0;background:rgba(4,8,22,.55);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.panel{background:rgba(12,20,44,.94);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(520px,100%);max-height:92vh;overflow:auto;user-select:text}
+.panel h2{font-family:Cinzel,serif;font-weight:500;letter-spacing:.2em;font-size:18px;margin:0 0 14px}
+.panel h4{margin:16px 0 6px;font:500 10.5px Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;font-size:13.5px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+.seg{display:flex;gap:6px}.seg button{padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:12.5px}.seg button.on{background:#fff;color:#0a1228;border-color:#fff}
+input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--fg);font:inherit;outline:none}
+input[type=text]:focus{border-color:var(--gold)}
+input[type=range]{flex:1;accent-color:#e6c36a}
+input[type=checkbox]{width:18px;height:18px;accent-color:#e6c36a}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.actions .pill{padding:10px 20px}
+#mapdlg .panel{width:min(980px,100%);padding:14px}
+#mapwrap{position:relative;border-radius:12px;overflow:hidden;background:#1a2238}
+#bigmap{display:block;max-width:100%;max-height:calc(92vh - 96px);width:auto;height:auto;margin:0 auto;cursor:crosshair}
+#maphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+#maphead h2{margin:0}#maphead span{font-size:12px;color:var(--dim)}
+.note{font-size:11.5px;color:var(--dim);line-height:1.5;margin-top:14px}
+@media (max-width:640px){#near{bottom:66px}#hud~.credit,.credit{font-size:9px;right:8px;bottom:6px}#clock span{display:none}#clock b{font-size:14px}#crawl{width:170px;font-size:11.5px}.keys{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0"></canvas>
+
+<div id="loading"><h1>RICE SIMULATOR</h1><div id="bar" role="progressbar" aria-label="Loading"><i></i></div><div id="loadmsg" class="caps">Loading campus…</div></div>
+
+<div id="title" class="hidden">
+  <h1>RICE<span>SIMULATOR</span></h1>
+  <nav>
+    <button id="play" class="pill primary caps">Play</button>
+    <button id="custom" class="pill caps">Customize character</button>
+  </nav>
+  <div id="timenote" class="tnote"><span>Daylight view. </span><button id="timebtn">Use live time</button></div>
+  <div class="fine">Unofficial fan project. Not affiliated with or endorsed by Rice University.</div>
+  <div id="fact" class="caps"><b>Lovett Hall</b> · the Sallyport, 1912</div>
+</div>
+<div class="credit">Map data © OpenStreetMap contributors (ODbL)</div>
+
+<div id="hud" class="hidden">
+  <div id="mini"><canvas id="minimap" width="264" height="264"></canvas><div id="zone"></div></div>
+  <div id="clock"><b id="ctext">–</b><span id="csub">Daylight view</span></div>
+  <div id="fps" class="hidden"></div>
+  <div id="banner"></div>
+  <button id="mapbtn" class="iconbtn" aria-label="Campus map" title="Campus map (M)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5M15 6.5V20"/></svg></button>
+  <button id="gear" class="iconbtn" aria-label="Settings" title="Settings (P)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
+  <div id="crawl" class="hidden"><h3>College crawl</h3><div id="ctime">0:00.0</div><ul id="clist"></ul><button id="cquit">give up</button></div>
+  <div id="toast"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="near"><b></b><span></span></div>
+  <button id="crawlbtn" class="caps">Start college crawl</button>
+  <div id="stick"><i></i></div>
+  <div id="touch"><button id="tjump">Jump</button><button id="tbike">Bike</button></div>
+</div>
+
+<div id="settings" class="scrim hidden" role="dialog" aria-label="Settings"><div class="panel">
+  <h2>SETTINGS</h2>
+  <h4>Sky</h4>
+  <div class="row"><label for="live">Use live Houston time</label><input id="live" type="checkbox"></div>
+  <div class="row"><span>Time of day</span><input id="tod" type="range" min="0" max="24" step="0.05" value="12"><span id="todv" style="width:70px;text-align:right"></span></div>
+  <h4>Graphics</h4>
+  <div class="row"><label for="quality">Quality</label><select id="quality"><option value="high">High: ambient occlusion, bloom, shadows</option><option value="medium">Medium: bloom, shadows</option><option value="low">Low: no shadows or effects</option></select></div>
+  <h4>Play</h4>
+  <div class="row"><label for="fun">Fun mode: jetpack (hold Space)</label><input id="fun" type="checkbox"></div>
+  <div class="row"><label for="shadows">Shadows</label><input id="shadows" type="checkbox" checked></div>
+  <div class="row"><label for="people">Students walking around</label><input id="people" type="checkbox" checked></div>
+  <h4>Controls</h4>
+  <div class="keys">
+    <div class="row"><span>Move</span><span><span class="kbd">W A S D</span></span></div>
+    <div class="row"><span>Look</span><span><span class="kbd">Mouse</span></span></div>
+    <div class="row"><span>Sprint</span><span><span class="kbd">Shift</span></span></div>
+    <div class="row"><span>Jump</span><span><span class="kbd">Space</span></span></div>
+    <div class="row"><span>Bike on / off</span><span><span class="kbd">E</span></span></div>
+    <div class="row"><span>Call your bike</span><span><span class="kbd">B</span></span></div>
+    <div class="row"><span>First person</span><span><span class="kbd">V</span></span></div>
+    <div class="row"><span>Zoom</span><span><span class="kbd">Wheel</span></span></div>
+    <div class="row"><span>Campus map</span><span><span class="kbd">M</span></span></div>
+    <div class="row"><span>College crawl</span><span><span class="kbd">C</span></span></div>
+    <div class="row"><span>Minimap north-up</span><span><span class="kbd">Y</span></span></div>
+    <div class="row"><span>Show FPS</span><span><span class="kbd">`</span></span></div>
+  </div>
+  <p class="note">Building footprints, paths, lawns and artwork locations come from OpenStreetMap. Building heights, roof shapes, windows and facades are estimated, materials are procedural, many trees are placed procedurally, and the Campanile and Willy's Statue are positioned approximately. Weather is not live.</p>
+  <div class="actions"><button id="totitle" class="pill caps">Title screen</button><button id="resume" class="pill primary caps">Resume</button></div>
+</div></div>
+
+<div id="chardlg" class="scrim hidden" role="dialog" aria-label="Customize character"><div class="panel">
+  <h2>CHARACTER</h2>
+  <h4>Name</h4><input id="pname" type="text" maxlength="18" placeholder="Your name" autocomplete="off">
+  <h4>Top</h4><div class="seg" id="topseg"><button data-v="hoodie">Hoodie</button><button data-v="tee">T-shirt</button></div>
+  <h4>Skin</h4><div class="sw" id="skinsw"></div>
+  <h4>Hair</h4><div class="sw" id="hairsw"></div>
+  <h4>Clothing</h4><div class="sw" id="clothsw"></div>
+  <div class="actions"><button id="creset" class="pill caps">Reset</button><button id="cdone" class="pill primary caps">Done</button></div>
+</div></div>
+
+<div id="mapdlg" class="scrim hidden" role="dialog" aria-label="Campus map"><div class="panel">
+  <div id="maphead"><h2>CAMPUS MAP</h2><span>Click anywhere to teleport</span><button id="mapclose" class="pill caps" style="padding:8px 16px">Close</button></div>
+  <div id="mapwrap"><canvas id="bigmap"></canvas></div>
+</div></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
